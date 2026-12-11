@@ -18,7 +18,7 @@
   const items=(arr,limit=100)=>arr.slice(0,limit).map(e=>`<div class="listitem"><div class="detail"><div class="name">${safe(e.description)}</div><div class="sub">${details(e)}</div></div><strong class="${e.entry_type==='income'?'pos':'neg'}">${e.entry_type==='income'?'+':'−'}${format(e.amount)}</strong></div>`).join('')||'<p class="hint">이 기간의 공유 거래가 없습니다.</p>';
   const marker=()=>`<div class="notice"><b>가족 공용 서버 모드</b> — Supabase 공유 거래만 사용합니다. 기존 로컬 데이터와 합산하지 않습니다. 과거 시험 거래 2건도 포함되어 있으니 실제 지출과 구별하세요.</div>`;
   const filter=()=>`<div class="section"><h3>조회 월</h3>${monthSelector()}</div>`;
-  const controls=()=>`<div class="panel" style="margin-bottom:15px"><div class="flex" style="gap:10px;flex-wrap:wrap"><b>표시 데이터</b><button class="btn ${source==='local'?'secondary':'line'} tiny" onclick="cloudV304SetSource('local')">기존 로컬</button><button class="btn ${source==='cloud'?'secondary':'line'} tiny" onclick="cloudV304SetSource('cloud')">가족 클라우드</button><span class="hint">서로 합산하지 않습니다</span></div></div>`;
+  const controls=()=>`<div class="panel" style="margin-bottom:15px"><b>가족 공동 데이터</b><span class="hint"> · Supabase 서버 기준, 이전 로컬 자료와 별도 보관</span></div>`;
   const warning=s=>s.truncated?'<p class="hint">주의: 조회 결과가 불완전합니다. 합계를 신뢰하지 마세요.</p>':'<p class="hint">공유 거래는 현재 불러온 서버 자료 기준이며 자동 실시간 갱신은 아직 지원하지 않습니다.</p>';
   function monthly(s){const rows=list(s),sums=distinctSum(rows);return {rows,sums};}
   function cloudHome(s){const {rows,sums}=monthly(s);let fixed=0,variable=0;for(const e of rows){if(e.entry_type!=='expense')continue;if(e.category==='fixed')fixed+=Number(e.amount);else variable+=Number(e.amount)}
@@ -33,7 +33,7 @@
   }
   function cloudAnalysis(s){const {rows,sums}=monthly(s),groups={};for(const e of rows){if(e.entry_type!=='expense')continue;const k=label[e.category]||e.category||'미분류';groups[k]=(groups[k]||0)+Number(e.amount||0)}return pageHead('가족 공용 지출 분석 — Supabase 조회 전용')+controls()+marker()+filter()+`<div class="grid4">${metric('월 수입',sums.income)}${metric('월 지출',sums.expense)}${metric('월 순수지',sums.income-sums.expense)}</div><div class="panel" style="margin-top:15px"><h3>지출 분류별 합계</h3>${Object.entries(groups).sort((a,b)=>b[1]-a[1]).map(([name,value])=>`<div class="listitem"><b>${safe(name)}</b><strong class="neg">${format(value)}</strong></div>`).join('')||'<p class="hint">조회한 기간의 지출이 없습니다.</p>'}${warning(s)}</div>`;}
   window.cloudV32CloudActive=()=>source==='cloud';
-  window.cloudV304SetSource=function(next){if(next==='cloud'){const s=snapshot();if(!s.authenticated){alert('가족 클라우드에 로그인한 다음 공동 거래 화면을 선택할 수 있습니다.');switchView('cloudBridgeV30');return;}}source=next==='cloud'?'cloud':'local';render();};
+  window.cloudV304SetSource=function(next){if(next!=='cloud')return;const s=snapshot();if(!s.authenticated)return; if(source==='cloud')return;source='cloud';render();};
   window.cloudV304PickDate=function(d){if(/^\d{4}-\d{2}-\d{2}$/.test(d)){pickedDate=d;render();}};
   window.cloudV304Refresh=async function(){try{await window.cloudV30RefreshForViews();render();}catch(e){alert('서버 새로고침 실패: '+e.message)}};
   const priorRender=render;

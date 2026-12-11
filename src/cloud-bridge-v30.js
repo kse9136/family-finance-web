@@ -16,8 +16,8 @@
     typeof cfg.publishableKey === 'string' && cfg.publishableKey.length > 20 &&
     /^(sb_publishable_|eyJ)/.test(cfg.publishableKey) && !/service_role|sb_secret_/i.test(cfg.publishableKey);
   const dateToday = () => { const now = new Date(); const offset = now.getTimezoneOffset() * 60000; return new Date(now.getTime() - offset).toISOString().slice(0,10); };
-  const note = () => `<div class="notice"><b>시험 운영 / 자료 분리:</b> 여기에서 저장한 거래만 가족 공용 Supabase 데이터베이스에 기록됩니다. 기존 로컬 수입·지출·카드 결제월 자료를 변경하거나 대시보드에 자동 합산하지 않습니다. v26 JSON은 아직 업로드하지 마세요.</div>`;
-  const header = () => pageHead('가족 공용 수입·지출 — 서버 거래 별도 관리', `<button class="btn line" onclick="switchView('home')">대시보드로</button>`);
+  const note = () => `<div class="notice"><b>가족 공동 가계부:</b> 로그인한 가족의 서버 거래를 사용합니다. 이전 브라우저 로컬 기록은 자동으로 가져오거나 합산하지 않습니다.</div>`;
+  const header = () => pageHead('가족 공용 수입·지출', `<button class="btn line" onclick="switchView('home')">대시보드로</button>`);
   const labels = {income:'수입',expense:'지출',fixed:'고정비',variable:'생활비',other:'기타지출'};
   const displayCategory = e => e.entry_type === 'income'
     ? ({other:'일반 수입',salary:'급여',refund:'환급',income:'일반 수입',transfer:'이체 (확인 필요)'}[e.category] || e.category || '일반 수입')
