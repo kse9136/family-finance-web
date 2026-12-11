@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#13b89b"><title>우리집 가계부 v1</title>
+
+<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./assets/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="./styles/app.css"></head><body><div class="app"><aside class="sidebar"><div class="brand"><span class="brand-logo">▦</span><button type="button" id="brand" class="brand-edit-v23" onclick="openTitleEditor23()" title="가계부 제목 변경" aria-label="가계부 제목 변경">우리집 가계부</button><button type="button" class="brand-pencil-v23" onclick="openTitleEditor23()" aria-label="가계부 제목 수정">✎</button></div><nav class="side-nav" id="desktopNav"></nav><div class="sidefoot">🔒 본 가계부 자료는 이 브라우저에 저장됩니다.<br>가족 클라우드 모드에서는 서버에 저장된 공동 거래를 사용합니다. 로컬 자료와 서버 자료는 합산하지 않습니다.</div></aside><main class="main" id="main"></main></div><nav class="mobile-nav" id="mobileNav"></nav><div class="overlay" id="modal"><div class="dialog"><div class="dialoghead"><h3 id="modalTitle"></h3><button class="btn line tiny" onclick="closeModal()">✕ 닫기</button></div><div id="modalBody"></div></div></div>
+
+
+
+
+<script src="./src/core.js"></script>
+<script src="./src/extensions.js"></script>
+<script src="./src/v25.js"></script>
+<script src="./src/card-planner-v30.js"></script>
+<script src="./cloud/config.js"></script>
+<script src="./src/cloud-bridge-v30.js?v=394"></script>
+<script src="./src/cloud-ledger-v30.js?v=320"></script>
+<script src="./src/cloud-card-v31.js?v=311"></script>
+<script src="./src/offline-review-v312.js?v=312"></script>
+<script src="./src/approval-import-v313.js?v=3131"></script>
+<script src="./src/fixed-core-v33.js"></script>
+<script src="./src/cloud-fixed-v33.js"></script>
+<script src="./src/family-v37-core.js"></script>
+<script src="./src/v37-migration.js"></script>
+<script src="./src/family-v38-backup.js"></script>
+<script src="./src/family-v37-ui.js"></script>
+<script src="./src/v39-ui.js?v=390"></script>
+<script src="./src/v391-review-core.js"></script>
+<script src="./src/v391-review-ui.js"></script>
+<script src="./src/v392-import-core.js?v=397"></script>
+<script src="./src/v399-report-core.js?v=399"></script>
+<script src="./src/v392-import-ui.js?v=399"></script>
+<script src="./src/v41-audit-core.js?v=410"></script>
+<script src="./src/v41-audit-ui.js?v=410"></script>
+<script src="./src/pwa.js" defer></script></body></html>
