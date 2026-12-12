@@ -140,6 +140,8 @@
     busy = true;
     try { await load(user); } catch(error){invalidateLedger(error);throw error;} finally { busy = false; }
   };
+  // Optional display names for exports; household RLS is still enforced.
+  window.cloudV12MemberNames = async function(){if(!client||!user||!familyId)throw Error('로그인이 필요합니다.');const {data:rows,error}=await client.from('household_members').select('user_id,display_name').eq('household_id',familyId);if(error)throw error;return Object.fromEntries((rows||[]).filter(r=>r.user_id&&r.display_name).map(r=>[r.user_id,r.display_name]));};
   // v31.0 shared card-planner transport: authenticated client, household-scoped RLS.
   window.cloudV31CardTransport = {
     status: () => ({ready:Boolean(client && user && familyId && state==='ready'), name:profile?.display_name||'', householdId:familyId}),
