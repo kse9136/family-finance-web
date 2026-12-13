@@ -8,13 +8,11 @@
     ['분석·예산','◉','analysis'],
     ['카드 관리','▤','cloudCardV31'],
     ['고정비 관리','♧','cloudFixedV33'],
-    ['저축·부채','♧','v37Hub'],
+    ['저축·부채','♧','v37Plans'],
     ['가족 계정·백업','⚙','cloudBridgeV30'],
-    ['파일 등록·엑셀 내보내기','⇅','financeToolsV12'],
     ['내 금융현황','◈','personalV13'],
-    ['저축·부채 파일 관리','▣','planFilesV13']
   ];
-  const allowed=new Set(routes.map(x=>x[2]).concat(['v37Plans','v37Budget','v37Backup']));
+  const allowed=new Set(routes.map(x=>x[2]).concat(['v37Plans','v37Budget','v37Backup','financeToolsV12','planFilesV13']));
   const authenticated=()=>Boolean(window.cloudV30Snapshot?.().authenticated);
   const formerRender=render;
   const formerSwitch=switchView;
@@ -22,7 +20,7 @@
   switchView=function(destination){
     if(!allowed.has(destination)) destination='cloudBridgeV30';
     if(!authenticated()) destination='cloudBridgeV30';
-    if(['financeToolsV12','personalV13','planFilesV13'].includes(destination)){view=destination;render();return;}
+    if(['financeToolsV12','personalV13','planFilesV13'].includes(destination)){view=destination;render();if(destination==='personalV13')window.financeV13PersonalReload?.();return;}
     if(['home','transactions','calendar','analysis'].includes(destination)){
       window.cloudV304SetSource?.('cloud');
     }
@@ -32,9 +30,9 @@
     return formerSwitch(destination);
   };
   navRender=function(){
-    const buttons=routes.map(([name,symbol,dest])=>`<button class="navbtn ${view===dest?'active':''}" onclick="switchView('${dest}')"><span style="font-size:18px">${symbol}</span>${name}</button>`).join('');
+    const buttons=routes.map(([name,symbol,dest])=>`<button class="navbtn ${(view===dest||(dest==='transactions'&&view==='financeToolsV12')||(dest==='v37Plans'&&view==='planFilesV13'))?'active':''}" onclick="switchView('${dest}')"><span style="font-size:18px">${symbol}</span>${name}</button>`).join('');
     const nav=document.getElementById('desktopNav');if(nav)nav.innerHTML=buttons;
-    const mobile=document.getElementById('mobileNav');if(mobile)mobile.innerHTML=routes.filter((_,i)=>[0,1,2,6,7,8,9,10].includes(i)).map(([name,symbol,dest])=>{const target=dest==='v37Hub'?'v37Plans':dest;const label=dest==='v37Hub'?'저축·부채':dest==='financeToolsV12'?'파일 관리':dest==='cloudBridgeV30'?'계정':name;return `<button class="navbtn ${view===target?'active':''}" onclick="switchView('${target}')" aria-label="${label}"><span>${symbol}</span>${label}</button>`}).join('');
+    const mobile=document.getElementById('mobileNav');if(mobile)mobile.innerHTML=routes.map(([name,symbol,dest])=>{const target=dest;const label=dest==='cloudBridgeV30'?'계정':name;const active=view===target||(dest==='transactions'&&view==='financeToolsV12')||(dest==='v37Plans'&&view==='planFilesV13');return `<button class="navbtn ${active?'active':''}" onclick="switchView('${target}')" aria-label="${label}"><span>${symbol}</span>${label}</button>`}).join('');
   };
   // Suppress the local-data UI while waiting for authentication; lock cloud source on success.
   let selectingCloud=false;

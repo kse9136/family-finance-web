@@ -37,6 +37,7 @@
       <label for="cloudName">거래처 / 내용</label><input id="cloudName" class="control full" name="description" maxlength="120" value="${escapeAttr(v.description)}" required placeholder="예: 테스트 카페">
       <label for="cloudAmount">금액 (원)</label><input id="cloudAmount" class="control full" type="number" name="amount" min="1" max="999999999999" step="1" value="${escapeAttr(v.amount)}" required placeholder="예: 1000">
       <label for="cloudPayment">은행 / 카드 / 결제수단 (선택)</label><input id="cloudPayment" class="control full" maxlength="80" name="payment_method" value="${escapeAttr(v.payment_method||'')}" placeholder="예: 하나은행, JADE 카드">
+      ${selected?'':(window.financeV131OwnerField?.('manual')||'')}
       <button class="btn" type="submit" ${busy?'disabled':''}>${busy?'저장 중...': selected?'수정 저장':'가족 공용 거래 저장'}</button>
       </form></div>`;
   }
@@ -114,6 +115,7 @@
   window.cloudV30Save=async function(event){event.preventDefault();if(!user||!familyId||!client||state!=='ready'||busy)return;
     const fd=new FormData(event.currentTarget);const date=String(fd.get('date')||''),description=String(fd.get('description')||'').trim(),amount=Number(fd.get('amount'));
     const kind=String(fd.get('entry_type')||''),category=String(fd.get('category')||'other'),payment=String(fd.get('payment_method')||'').trim();
+    const personalOwner=String(fd.get('personal_owner')||'family');
     if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isInteger(amount)||amount<=0||amount>999999999999||!['income','expense'].includes(kind)||!description||description.length>120||payment.length>80){alert('입력한 날짜·거래처·금액을 확인해 주세요.');return;}
     const record={transaction_date:date,entry_type:kind,description,amount,category,payment_method:payment||null};
     if(!editing){
@@ -122,7 +124,7 @@
       if(duplicate&&!confirm('같은 날짜·거래처·금액·결제수단의 기록이 이미 있습니다. 실제로 서로 다른 거래라면 계속 진행하세요. 추가하시겠습니까?'))return;
       if(!confirm(`${description} / ${money(amount)}원을 가족 공용 서버에 저장할까요? 가족 클라우드 대시보드와 달력에 반영됩니다. 기존 로컬 가계부와는 별개입니다.`))return;
     }else if(!confirm('가족 공용 거래의 내용을 수정할까요?'))return;
-    busy=true;try{let error; if(editing){({error}=await client.from('ledger_entries').update(record).eq('id',editing).eq('household_id',familyId).select('id').single());}else{({error}=await client.from('ledger_entries').insert({...record,household_id:familyId,created_by:user.id}).select('id').single());}if(error)throw error;editing=null;try{await load(user);alert('가족 공용 DB에 거래가 저장되었습니다.');}catch(refreshError){invalidateLedger(refreshError);alert('서버 저장은 완료됐지만 화면 새로고침에 실패했습니다: '+refreshError.message);}}catch(error){alert('저장 실패: '+error.message);}finally{busy=false;show();}
+    busy=true;try{let error,data; if(editing){({data,error}=await client.from('ledger_entries').update(record).eq('id',editing).eq('household_id',familyId).select('id').single());}else{({data,error}=await client.from('ledger_entries').insert({...record,household_id:familyId,created_by:user.id}).select('id').single());}if(error)throw error;let ownerWarning='';if(!editing&&personalOwner!=='family'){try{await window.financeV131SaveOwner?.('ledger',data.id,personalOwner);}catch(e){ownerWarning='\n개인 귀속 저장 실패: '+e.message+'\n거래는 정상 저장됐으며 내 금융현황에서 다시 연결할 수 있습니다.';}}editing=null;try{await load(user);alert('가족 공용 DB에 거래가 저장되었습니다.'+ownerWarning);}catch(refreshError){invalidateLedger(refreshError);alert('서버 저장은 완료됐지만 화면 새로고침에 실패했습니다: '+refreshError.message+ownerWarning);}}catch(error){alert('저장 실패: '+error.message);}finally{busy=false;show();}
   };
   window.cloudV30Delete=async function(id){if(!user||!familyId||state!=='ready'||busy)return;const entry=entries.find(e=>e.id===id);if(!entry)return;
     if(!confirm(`${entry.description} / ${money(entry.amount)}원 공유 거래를 서버에서 삭제하시겠습니까? 가족 두 계정에서 모두 사라집니다.`))return;
