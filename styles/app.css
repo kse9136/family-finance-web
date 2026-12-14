@@ -106,3 +106,9 @@ button,input,select,textarea{max-width:100%}img,canvas,svg{max-width:100%}
 /* v1.3 individual finance and plan import */
 .v13stack{display:grid;gap:13px}.v13row{display:flex;gap:9px;align-items:center;justify-content:space-between;flex-wrap:wrap}.v13summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.v13summary .panel{padding:13px}.v13summary .v{font-size:19px;font-weight:800}.v13scroll{max-height:430px;overflow:auto}.v13muted{color:#758c86;font-size:12px;line-height:1.6}.v13checkbox{width:18px;height:18px;accent-color:#149e85}.v13actions{display:flex;gap:8px;flex-wrap:wrap}.v13actions .btn{flex:0 1 auto}.v13table{font-size:12px}.v13table td,.v13table th{padding:10px 7px}.v13details{max-height:250px;overflow:auto}.v13badge{font-size:11px;border-radius:8px;padding:2px 6px;background:#eff7f3;color:#22604e}.v13error{color:#a94434}.v13okay{color:#148b72}
 @media(max-width:700px){.v13summary{grid-template-columns:1fr 1fr}.v13summary .v{font-size:16px}.v13actions .btn{flex:1 1 120px}}
+/* v1.4.3 touch comfort, without creating extra navigation entries. */
+@media(max-width:700px){
+  .mobile-nav .navbtn{min-height:49px}
+  .main input[type="number"],.main input[type="date"],.main input[type="month"]{font-size:16px}
+  .main button.btn:not(.tiny){min-height:42px}
+}

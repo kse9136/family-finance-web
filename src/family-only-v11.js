@@ -2,14 +2,14 @@
 (() => {
   'use strict';
   const routes=[
-    ['가족 대시보드','⌂','home'],
-    ['수입·지출','▦','transactions'],
     ['지출 달력','▦','calendar'],
-    ['분석·예산','◉','analysis'],
-    ['결제·고정비 관리','▤','paymentsFixedV142'],
-    ['저축·부채','♧','v37Plans'],
-    ['가족 계정·백업','⚙','cloudBridgeV30'],
+    ['가족 대시보드','⌂','home'],
+    ['수입지출 등록','▤','transactions'],
+    ['소비 현황 분석','◉','analysis'],
+    ['자산 현황','♧','v37Plans'],
+    ['고정비 관리','▤','paymentsFixedV142'],
     ['내 금융현황','◈','personalV13'],
+    ['가족 계정·백업','⚙','cloudBridgeV30'],
   ];
   const allowed=new Set(routes.map(x=>x[2]).concat(['cloudCardV31','cloudFixedV33','v37Plans','v37Budget','v37Backup','financeToolsV12','planFilesV13']));
   const authenticated=()=>Boolean(window.cloudV30Snapshot?.().authenticated);
@@ -36,13 +36,28 @@
   };
   // Suppress the local-data UI while waiting for authentication; lock cloud source on success.
   let selectingCloud=false;
+  let previousAuth=false;
   render=function(){
-    if(!authenticated() || !allowed.has(view))view='cloudBridgeV30';
+    const isAuthed=authenticated();
+    // Only navigate to the calendar when a login/session becomes authenticated.
+    // Opening the account/backup menu later must not redirect.
+    if(isAuthed&&!previousAuth&&view==='cloudBridgeV30'){
+      view='calendar';
+      if(typeof month==='string'){
+        const d=new Date();month=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+      }
+    }
+    previousAuth=isAuthed;
+    if(!isAuthed || !allowed.has(view))view='cloudBridgeV30';
     if(authenticated() && !selectingCloud){
       selectingCloud=true;try{window.cloudV304SetSource?.('cloud');}finally{selectingCloud=false;}
     }
-    if(view==='financeToolsV12') window.financeV12Draw?.(); else if(view==='personalV13')window.financeV13PersonalDraw?.(); else if(view==='planFilesV13')window.financeV13PlanDraw?.(); else formerRender();
-    // v1.4.2: one navigation entry; retain original card/fixed data and server logic.
+    if(view==='cloudBridgeV30'&&isAuthed&&window.v143AccountDraw){
+      document.title=data.title;
+      document.getElementById('brand').textContent=data.title;
+      navRender();window.v143AccountDraw();
+    }else if(view==='financeToolsV12') window.financeV12Draw?.(); else if(view==='personalV13')window.financeV13PersonalDraw?.(); else if(view==='planFilesV13')window.financeV13PlanDraw?.(); else formerRender();
+    // v1.4.3: one navigation entry; retain original card/fixed data and server logic.
     if(authenticated() && ['cloudCardV31','cloudFixedV33'].includes(view)){
       const main=document.getElementById('main');
       if(main && !main.querySelector('#v142PaymentFixedTabs')){
@@ -50,8 +65,8 @@
         const toolbar=document.createElement('section');
         toolbar.id='v142PaymentFixedTabs';
         toolbar.className='panel v142-payment-switch';
-        toolbar.setAttribute('aria-label','결제·고정비 관리 화면 전환');
-        toolbar.innerHTML='<h2 style="margin:0 0 10px">결제·고정비 관리</h2><div class="flex" role="group" aria-label="관리 유형" style="gap:8px;flex-wrap:wrap">'+
+        toolbar.setAttribute('aria-label','고정비 관리 화면 전환');
+        toolbar.innerHTML='<h2 style="margin:0 0 10px">고정비 관리</h2><div class="flex" role="group" aria-label="관리 유형" style="gap:8px;flex-wrap:wrap">'+
           '<button type="button" class="btn '+(active==='card'?'secondary':'line')+'" aria-pressed="'+(active==='card')+'" onclick="cloudV31Open()">카드·결제</button>'+
           '<button type="button" class="btn '+(active==='fixed'?'secondary':'line')+'" aria-pressed="'+(active==='fixed')+'" onclick="cloudV33Open()">고정비</button>'+
           '<button type="button" class="btn line" onclick="financeV142OpenRecurring()">반복 지출 후보</button></div>'+
