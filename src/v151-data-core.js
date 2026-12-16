@@ -84,13 +84,17 @@ function parseWorkbook(lib,book,household){
  return {household,rows:out,counts:TABLES.map(([t,label])=>({table:t,label,count:out[t].length}))};
 }
 function planRestore(backup,existing){
- const result={missing:{},existing:{},suspectedDuplicates:{},totalMissing:0,totalExisting:0,totalSuspected:0};
+ const result={missing:{},existing:{},suspectedDuplicates:{},conflicts:[],totalMissing:0,totalExisting:0,totalSuspected:0};
  const fingerprint=r=>[clean(r.transaction_date),clean(r.entry_type),Number(r.amount)||0,clean(r.description).replace(/\s+/g,' ').toLowerCase(),clean(r.payment_method).replace(/\s+/g,' ').toLowerCase()].join('|');
  for(const [table] of TABLES){
   const current=existing[table]||[];
   const keyField=table==='family_recurring_decisions'?'candidate_key':'id';
   const ids=new Set(current.map(r=>clean(r[keyField])));
   const sameIds=backup.rows[table].filter(r=>ids.has(clean(r[keyField])));
+  // Never overwrite current records. Detect substantive differences to warn users.
+  const currentById=new Map(current.map(r=>[clean(r[keyField]),r]));
+  const compareFields=table==='ledger_entries'?['transaction_date','entry_type','amount','description','category','payment_method']:table==='family_fixed_items'?['name','expected_amount','payment_method','category','active']:table==='family_personal_attributions'?['item_kind','item_id','owner_user_id']:table==='family_card_events'?['event_kind','event_date','due_date','amount','card_name','profile_name','merchant']:[];
+  for(const r of sameIds){const live=currentById.get(clean(r[keyField]));if(compareFields.some(k=>clean(live?.[k])!==clean(r[k])))result.conflicts.push({table,id:clean(r[keyField])});}
   let absent=backup.rows[table].filter(r=>!ids.has(clean(r[keyField])));
   let suspected=[];
   if(table==='ledger_entries'){

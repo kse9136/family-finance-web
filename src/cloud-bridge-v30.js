@@ -298,7 +298,8 @@
     },
     async remove(table,id){
       if(!client||!user||!familyId)throw Error('가족 클라우드 로그인이 필요합니다.');
-      const {data,error}=await client.from(table).delete().eq('id',id).eq('household_id',familyId).select('id');
+      const key=table==='family_recurring_decisions'?'candidate_key':'id';
+      const {data,error}=await client.from(table).delete().eq(key,id).eq('household_id',familyId).select(key);
       if(error)throw error;if(!data?.length)throw Error('삭제할 자료가 없습니다.');
     },
     async saveBudget(month,values){

@@ -35,6 +35,7 @@ window.v151PreviewRestore=async input=>{
   const parsed=C.parseWorkbook(XLSX,book,session.household);
   const current=await readAll(session);same(session);
   const plan=C.planRestore(parsed,current);
+  if(plan.conflicts?.length)throw Error('기존 기록과 내용이 다른 동일 ID '+plan.conflicts.length+'건이 있습니다. 현재 서버 데이터는 변경하지 않고 복원을 중단합니다.');
   restoreFile={parsed,session};restorePlan=plan;
   setMessage('복원 미리보기 — 파일에 있는 기록 '+(plan.totalMissing+plan.totalExisting+plan.totalSuspected)+'건 / 이미 저장된 기록 '+plan.totalExisting+'건 / 중복 의심 보류 '+plan.totalSuspected+'건 / 추가 가능한 기록 '+plan.totalMissing+'건. '+parsed.counts.filter(x=>plan.missing[x.table].length).map(x=>x.label+' '+plan.missing[x.table].length+'건').join(' · ')+(plan.totalMissing?' · 복원 전 확인이 필요합니다.':' · 새로 추가할 기록이 없습니다.'));
  }catch(e){restoreFile=null;restorePlan=null;setMessage('복원 파일 확인 실패: '+e.message);}
@@ -48,9 +49,10 @@ window.v151ApplyRestore=async()=>{
  if(!confirm('현재 서버에 없는 '+restorePlan.totalMissing+'건만 추가합니다. 기존 기록은 변경하거나 삭제하지 않습니다. 계속할까요?'))return;
  const answer=prompt('안전 확인: 복원을 진행하려면 아래 칸에 복원이라고 입력해 주세요.');
  if(answer!=='복원')return;
- busy=true;let written=0,skipped=0,failed=0,reason='';
+ busy=true;let written=0,failed=0,reason='';const created=[];
  try{
   const now=await readAll(session);same(session);const plan=C.planRestore(parsed,now);
+  if(plan.conflicts?.length)throw Error('동일 거래 ID에 서로 다른 내용이 '+plan.conflicts.length+'건 발견되어 복원을 중단했습니다.');
   if(plan.totalMissing===0){setMessage('이미 모든 거래가 저장되어 있습니다. 추가할 자료가 없습니다.');return;}
   // Resolve ownership foreign-key dependencies and avoid falsely succeeding on partial failure.
   for(const [table] of tables){
@@ -61,6 +63,7 @@ window.v151ApplyRestore=async()=>{
      // Database-generated timestamps may not be writable. Original IDs and owner links are retained.
      delete payload.created_at;delete payload.updated_at;
      await T().insert(table,payload);
+     created.push({table,id:table==='family_recurring_decisions'?payload.candidate_key:payload.id});
      written++;setMessage('복원 중: '+written+'건 저장했습니다. 페이지를 닫지 마세요.');
     }catch(e){
      failed++;reason=table+' 복원에 실패했습니다: '+e.message;
@@ -70,7 +73,12 @@ window.v151ApplyRestore=async()=>{
    }
   }
   setMessage('완료: '+written+'건 추가, 기존 기록 '+plan.totalExisting+'건 유지, 중복 의심 '+plan.totalSuspected+'건 보류. 가족 화면을 새로고침해 주세요.');
- }catch(e){setMessage('복원이 중단됐습니다. 성공 '+written+'건 / 실패 '+failed+'건. '+e.message+' 다시 파일을 선택하면 남은 거래만 비교합니다.');}
+ }catch(e){
+  let rolled=0,rollbackFailed=0;
+  // Best effort cleanup in reverse table/foreign-key dependency order.
+  for(const item of created.reverse()){try{same(session);await T().remove(item.table,item.id);rolled++;}catch(err){rollbackFailed++;console.warn('복원 롤백 실패',item.table,err.message);}}
+  setMessage('복원 중단: '+e.message+'. 이번 작업에서 추가된 '+written+'건 중 '+rolled+'건 취소'+(rollbackFailed?' / '+rollbackFailed+'건은 취소 실패하여 서버 확인 필요':' 완료')+'. 다시 시도할 때 현재 서버와 새로 비교합니다.');
+ }
  finally{busy=false;restoreFile=null;restorePlan=null;const btn=document.getElementById('v151RestoreApply');if(btn)btn.disabled=true;
   try{await window.cloudV30RefreshForViews?.();}catch(e){console.warn('복원 뒤 새로고침:',e.message);}
  }

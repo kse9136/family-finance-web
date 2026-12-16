@@ -80,7 +80,7 @@
    for(const [table,label] of sheets){const rows=data[table],keys=[...new Set(rows.flatMap(r=>Object.keys(r)))];const all=[keys,...rows.map(r=>keys.map(k=>r[k]===null?'':typeof r[k]==='object'?JSON.stringify(r[k]):r[k]))];
     XLSX.utils.book_append_sheet(wb,aoaSheet(XLSX,all.length&&all[0].length?all:[['기록 없음']]),label);
    }
-   XLSX.utils.book_append_sheet(wb,aoaSheet(XLSX,[['구분','내용'],['버전','1.4.3'],['생성일',new Date().toISOString()],['가족 ID',household],['안내','통합 수입지출: 수입지출 등록에서 중복 검토 후 가져오기'],['안내','고정비 복원용: 고정비 관리에서 다시 가져오기 가능'],['주의','원본 시트는 v1.5.1에서 같은 가족 자료의 없는 기록만 복원할 수 있습니다.'],['주의','이미 서버에 존재하는 거래는 다시 저장하지 마세요.']]),'백업 설명');
+   XLSX.utils.book_append_sheet(wb,aoaSheet(XLSX,[['구분','내용'],['버전','1.5.4'],['생성일',new Date().toISOString()],['가족 ID',household],['안내','통합 수입지출: 수입지출 등록에서 중복 검토 후 가져오기'],['안내','고정비 복원용: 고정비 관리에서 다시 가져오기 가능'],['주의','원본 시트는 v1.5.1에서 같은 가족 자료의 없는 기록만 복원할 수 있습니다.'],['주의','이미 서버에 존재하는 거래는 다시 저장하지 마세요.']]),'백업 설명');
    await withTimeout(Promise.resolve(XLSX.writeFile(wb,`우리집_가계부_전체백업_${dateNow()}.xlsx`)),30000,'엑셀 저장');
    accountMessage=`다운로드를 요청했습니다. 수입·지출 ${ledger.length}건, 고정비 ${data.family_fixed_items.length}건 등 전체 자료를 포함합니다. 파일이 보이지 않으면 브라우저의 다운로드 목록을 확인해 주세요.`;
   }catch(e){accountMessage='백업을 완료하지 못했습니다: '+e.message;}
@@ -88,7 +88,7 @@
  };
  window.v143CheckBackup=async input=>{
   const file=input.files?.[0];if(!file)return;checking=true;restoreInfo='엑셀을 확인하고 있습니다.';window.v143AccountDraw();
-  try{if(file.size>30*1024*1024)throw Error('30MB가 넘는 파일은 열 수 없습니다.');const XLSX=await xlsx(),book=XLSX.read(await file.arrayBuffer(),{type:'array',bookSheets:false});const required=['통합 수입지출','백업 설명'];if(!required.every(x=>book.SheetNames.includes(x)))throw Error('우리집 가계부 v1.4.3 백업 양식이 아닙니다.');const row=XLSX.utils.sheet_to_json(book.Sheets['통합 수입지출'],{header:1});if(!row[0]||!row[0].includes('금액(+수입/-지출)'))throw Error('수입·지출 복원 양식이 아닙니다.');restoreInfo=`파일 확인 완료: 수입·지출 ${Math.max(0,row.length-1)}건, 보관 시트 ${book.SheetNames.length}개. 여기서는 서버에 저장하지 않았습니다.`;}
+  try{if(file.size>30*1024*1024)throw Error('30MB가 넘는 파일은 열 수 없습니다.');const XLSX=await xlsx(),book=XLSX.read(await file.arrayBuffer(),{type:'array',bookSheets:false});const required=['통합 수입지출','백업 설명'];if(!required.every(x=>book.SheetNames.includes(x)))throw Error('우리집 가계부 전체 백업 양식이 아닙니다.');const row=XLSX.utils.sheet_to_json(book.Sheets['통합 수입지출'],{header:1});if(!row[0]||!row[0].includes('금액(+수입/-지출)'))throw Error('수입·지출 복원 양식이 아닙니다.');restoreInfo=`파일 확인 완료: 수입·지출 ${Math.max(0,row.length-1)}건, 보관 시트 ${book.SheetNames.length}개. 여기서는 서버에 저장하지 않았습니다.`;}
   catch(e){restoreInfo='백업 확인 실패: '+e.message;}
   finally{checking=false;window.v143AccountDraw();}
  };
