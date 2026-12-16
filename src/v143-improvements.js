@@ -30,17 +30,44 @@
       <p class="hint">다시 등록할 때는 반드시 중복 검사를 진행해 주세요. 아래에서 전체 백업을 안전하게 비교·복원할 수 있습니다. 다른 가족의 파일은 사용할 수 없습니다.</p></div>
       ${status()}`;
  };
- function xlsx(){if(window.XLSX)return Promise.resolve(window.XLSX);return new Promise((yes,no)=>{const s=document.createElement('script');s.src='https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';s.onload=()=>window.XLSX?yes(window.XLSX):no(Error('엑셀 기능을 열지 못했습니다.'));s.onerror=()=>no(Error('엑셀 기능을 내려받지 못했습니다. 인터넷 연결을 확인해 주세요.'));document.head.appendChild(s);});}
+ function withTimeout(promise,ms,label){
+  return Promise.race([Promise.resolve(promise),new Promise((_,reject)=>setTimeout(()=>reject(Error(label+' 시간이 초과됐습니다. 인터넷 연결과 로그인 상태를 확인해 주세요.')),ms))]);
+ }
+ function progress(message){accountMessage=message;window.v143AccountDraw();}
+ async function xlsx(){
+  if(window.XLSX)return window.XLSX;
+  const sources=[
+   'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js',
+   'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js',
+   'https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js'
+  ];
+  for(const url of sources){
+   if(window.XLSX)return window.XLSX;
+   const loaded=await new Promise(resolve=>{
+    const element=document.createElement('script');let completed=false;
+    const done=ok=>{if(completed)return;completed=true;clearTimeout(timer);element.onload=null;element.onerror=null;if(!ok)element.remove();resolve(ok&&Boolean(window.XLSX));};
+    const timer=setTimeout(()=>done(false),8000);
+    element.async=true;element.src=url;element.onload=()=>done(true);element.onerror=()=>done(false);document.head.appendChild(element);
+   });
+   if(loaded)return window.XLSX;
+  }
+  throw Error('엑셀 파일 생성 도구를 불러오지 못했습니다. 인터넷 연결 또는 브라우저의 사이트 차단 설정을 확인해 주세요.');
+ }
  function aoaSheet(lib,rows){const ws=lib.utils.aoa_to_sheet(rows);ws['!cols']=rows[0].map(k=>({wch:Math.max(14,Math.min(33,String(k).length*2))}));return ws;}
  window.v143DownloadBackup=async()=>{
   if(exporting||!t()?.status()?.ready)return;
   if(!confirm('가족 금융정보가 포함된 엑셀 파일을 이 기기에 저장할까요? 다른 사람에게 공유하지 마세요.'))return;
-  exporting=true;accountMessage='전체 금융자료를 읽고 있습니다.';window.v143AccountDraw();
+  exporting=true;progress('엑셀 파일을 준비하고 있습니다…');
   try{
    const user=t().status().userId,household=t().status().householdId;
    const XLSX=await xlsx();
    const data={};
-   for(const [table] of sheets){data[table]=table==='ledger_entries'?await t().ledgerAll():await t().query(table,'*',{limit:10000});if(t().status().userId!==user||t().status().householdId!==household)throw Error('사용자 또는 가족이 변경되어 백업을 중단했습니다.');}
+   for(let i=0;i<sheets.length;i++){
+    const [table,label]=sheets[i];progress(`자료 읽는 중 (${i+1}/${sheets.length}): ${label}`);
+    data[table]=await withTimeout(table==='ledger_entries'?t().ledgerAll():t().query(table,'*',{limit:10000}),30000,`${label} 조회`);
+    if(t().status().userId!==user||t().status().householdId!==household)throw Error('사용자 또는 가족이 변경되어 백업을 중단했습니다.');
+   }
+   progress('엑셀 파일을 만들고 있습니다…');
    const wb=XLSX.utils.book_new();
    const owners=new Map(data.family_personal_attributions.filter(r=>r.item_kind==='ledger').map(r=>[r.item_id,r.owner_user_id]));
    const register=[['번호','거래일','시간','구분','금융기관·결제매체','거래형태','금액(+수입/-지출)','거래처·내용','고정비 구분','거래상태','집계금액','판정·비고','청구월','원본파일','원본행','거래월']];
@@ -54,8 +81,8 @@
     XLSX.utils.book_append_sheet(wb,aoaSheet(XLSX,all.length&&all[0].length?all:[['기록 없음']]),label);
    }
    XLSX.utils.book_append_sheet(wb,aoaSheet(XLSX,[['구분','내용'],['버전','1.4.3'],['생성일',new Date().toISOString()],['가족 ID',household],['안내','통합 수입지출: 수입지출 등록에서 중복 검토 후 가져오기'],['안내','고정비 복원용: 고정비 관리에서 다시 가져오기 가능'],['주의','원본 시트는 v1.5.1에서 같은 가족 자료의 없는 기록만 복원할 수 있습니다.'],['주의','이미 서버에 존재하는 거래는 다시 저장하지 마세요.']]),'백업 설명');
-   XLSX.writeFile(wb,`우리집_가계부_전체백업_${dateNow()}.xlsx`);
-   accountMessage=`엑셀 백업을 저장했습니다. 수입·지출 ${ledger.length}건, 고정비 ${data.family_fixed_items.length}건 등 전체 자료를 포함합니다.`;
+   await withTimeout(Promise.resolve(XLSX.writeFile(wb,`우리집_가계부_전체백업_${dateNow()}.xlsx`)),30000,'엑셀 저장');
+   accountMessage=`다운로드를 요청했습니다. 수입·지출 ${ledger.length}건, 고정비 ${data.family_fixed_items.length}건 등 전체 자료를 포함합니다. 파일이 보이지 않으면 브라우저의 다운로드 목록을 확인해 주세요.`;
   }catch(e){accountMessage='백업을 완료하지 못했습니다: '+e.message;}
   finally{exporting=false;window.v143AccountDraw();}
  };
