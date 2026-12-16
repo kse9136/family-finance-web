@@ -267,9 +267,11 @@
       for(let offset=0;offset<cap;offset+=pageSize){
         const count=Math.min(pageSize,cap-offset);
         let q=client.from(table).select(columns).eq('household_id',familyId);
+        // A recurring decision is keyed by (household_id, candidate_key); this table has no id column.
+        const rowKey=table==='family_recurring_decisions'?'candidate_key':'id';
         if(opts.order)q=q.order(opts.order,{ascending:opts.ascending??false});
         // Stable secondary ordering prevents records being skipped at page boundaries.
-        if(opts.order!=='id')q=q.order('id',{ascending:true});
+        if(opts.order!==rowKey)q=q.order(rowKey,{ascending:true});
         const {data,error}=await q.range(offset,offset+count-1);
         if(error)throw error;
         rows.push(...(data||[]));
@@ -277,14 +279,16 @@
       }
       // One further row distinguishes a complete result of exactly cap records
       // from an incomplete result. Never export a misleading partial backup.
-      const {data:extra,error:extraError}=await client.from(table).select('id').eq('household_id',familyId).range(cap,cap);
+      const key=table==='family_recurring_decisions'?'candidate_key':'id';
+      const {data:extra,error:extraError}=await client.from(table).select(key).eq('household_id',familyId).range(cap,cap);
       if(extraError)throw extraError;
       if(extra?.length)throw Error(`데이터가 ${cap}건을 초과합니다. 누락 방지를 위해 조회를 중단합니다.`);
       return rows;
     },
     async insert(table, payload) {
       if(!client||!user||!familyId)throw Error('가족 클라우드 로그인이 필요합니다.');
-      const {data,error}=await client.from(table).insert({...payload,household_id:familyId,created_by:user.id}).select('id').single();
+      const key=table==='family_recurring_decisions'?'candidate_key':'id';
+      const {data,error}=await client.from(table).insert({...payload,household_id:familyId,created_by:user.id}).select(key).single();
       if(error)throw error;return data;
     },
     async change(table,id,payload){

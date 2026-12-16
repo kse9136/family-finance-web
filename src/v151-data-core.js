@@ -65,16 +65,19 @@ function parseWorkbook(lib,book,household){
    const raw=lib.utils.sheet_to_json(book.Sheets[sheet],{header:1,raw:true,defval:''});
    if(raw.length===1&&raw[0].length===1&&raw[0][0]==='기록 없음'){out[table]=[];continue;}
    const headers=raw[0]?.map(x=>clean(x));
-   if(!headers?.includes('id')||!headers.includes('household_id')||new Set(headers).size!==headers.length)throw Error(sheet+' 시트의 제목 행을 확인해 주세요.');
+   const keyField=table==='family_recurring_decisions'?'candidate_key':'id';
+   if(!headers?.includes(keyField)||!headers.includes('household_id')||new Set(headers).size!==headers.length)throw Error(sheet+' 시트의 제목 행을 확인해 주세요.');
    if(raw.length>10001)throw Error(sheet+'에 거래가 10,000건을 초과합니다.');
    const rows=[];const ids=new Set();
    for(const cells of raw.slice(1)){
      if(cells.every(c=>clean(c)===''))continue;
      const row={};headers.forEach((key,i)=>{if(key){const v=cell(cells[i]);if(v!==null)row[key]=v;}});
-     if(!UUID.test(clean(row.id)))throw Error(sheet+'에서 거래 ID 형식이 잘못되었습니다.');
+     if(table==='family_recurring_decisions'){if(!clean(row.candidate_key))throw Error(sheet+'에서 반복 지출 후보 번호가 없습니다.');}
+     else if(!UUID.test(clean(row.id)))throw Error(sheet+'에서 거래 ID 형식이 잘못되었습니다.');
      if(row.household_id!==household)throw Error(sheet+'에서 다른 가족 거래를 발견했습니다.');
-     if(ids.has(row.id))throw Error(sheet+'에서 같은 거래 ID가 반복됩니다.');
-     ids.add(row.id);rows.push(row);
+     const identity=clean(row[keyField]);
+     if(ids.has(identity))throw Error(sheet+'에서 같은 거래가 반복됩니다.');
+     ids.add(identity);rows.push(row);
    }
    out[table]=rows;
  }
@@ -84,9 +87,11 @@ function planRestore(backup,existing){
  const result={missing:{},existing:{},suspectedDuplicates:{},totalMissing:0,totalExisting:0,totalSuspected:0};
  const fingerprint=r=>[clean(r.transaction_date),clean(r.entry_type),Number(r.amount)||0,clean(r.description).replace(/\s+/g,' ').toLowerCase(),clean(r.payment_method).replace(/\s+/g,' ').toLowerCase()].join('|');
  for(const [table] of TABLES){
-  const current=existing[table]||[];const ids=new Set(current.map(r=>clean(r.id)));
-  const sameIds=backup.rows[table].filter(r=>ids.has(clean(r.id)));
-  let absent=backup.rows[table].filter(r=>!ids.has(clean(r.id)));
+  const current=existing[table]||[];
+  const keyField=table==='family_recurring_decisions'?'candidate_key':'id';
+  const ids=new Set(current.map(r=>clean(r[keyField])));
+  const sameIds=backup.rows[table].filter(r=>ids.has(clean(r[keyField])));
+  let absent=backup.rows[table].filter(r=>!ids.has(clean(r[keyField])));
   let suspected=[];
   if(table==='ledger_entries'){
     const existingKeys=new Set(current.map(fingerprint));
