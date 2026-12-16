@@ -112,3 +112,9 @@ button,input,select,textarea{max-width:100%}img,canvas,svg{max-width:100%}
   .main input[type="number"],.main input[type="date"],.main input[type="month"]{font-size:16px}
   .main button.btn:not(.tiny){min-height:42px}
 }
+/* v1.5.0: compact read-only cashflow preview, accessible on mobile. */
+.v150-summary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.v150-summary-cell{background:#f5faf8;border:1px solid #e3efea;border-radius:13px;padding:14px;min-width:0}
+.v150-summary-cell strong{font-size:19px;display:block;margin-top:7px;color:#194e44;word-break:keep-all}
+.v150-summary-cell .hint{max-width:43ch}
+@media(max-width:550px){.v150-summary-grid{grid-template-columns:1fr}.v150-summary-cell strong{font-size:18px}}
