@@ -1,4 +1,4 @@
-/* v1.5.4 — one-time bank card payment import, without inserting into spending ledger.
+/* v1.5.4.1 — one-time bank card payment import, without inserting into spending ledger.
    Excel data is held in browser memory and is never bundled in public website files.
 */
 (function(){
@@ -31,7 +31,7 @@ function interpret(sheet,lib){
  for(const [index,r] of all.slice(1).entries()){
   if(!r.some(x=>String(x||'').trim()))continue;
   const date=String(r[0]||'').trim();const name=String(r[1]||'').trim();const amount=Number(String(r[2]).replace(/[,원\s]/g,''));const owner=String(r[3]||'').trim();
-  if(!/^20\d\d-(0[1-9]|1[0-2])-([0-2]\d|3[01])$/.test(date)||new Date(date+'T00:00:00').toISOString().slice(0,10)!==date)throw Error((index+2)+'행 출금일을 확인해 주세요.');
+  if(!/^20\d\d-(0[1-9]|1[0-2])-([0-2]\d|3[01])$/.test(date)||new Date(Date.UTC(Number(date.slice(0,4)),Number(date.slice(5,7))-1,Number(date.slice(8,10)))).toISOString().slice(0,10)!==date)throw Error((index+2)+'행 출금일을 확인해 주세요.');
   if(!['시응','수민'].includes(owner)||!/카드/.test(name)||/체크/.test(name)||!Number.isSafeInteger(amount)||amount<=0||amount>1e10)throw Error((index+2)+'행 카드명·금액·관리계정을 확인해 주세요.');
   const v={event_kind:'payment',event_date:date,due_date:null,amount,card_name:name,profile_name:owner,merchant:null};
   const id=key(v);if(used.has(id))throw Error((index+2)+'행에 앞선 행과 동일한 출금이 있습니다. 별도 거래인지 확인해 주세요.');used.add(id);rows.push(v);
