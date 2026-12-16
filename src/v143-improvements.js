@@ -14,7 +14,7 @@
   ['family_personal_attributions','거래소유자_원본'],['family_recurring_decisions','반복지출검토_원본']
  ];
  const dateNow=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');};
- const fileInfo=()=>'<p class="hint">백업은 엑셀 파일(.xlsx)로 저장됩니다. 수입·지출과 고정비는 등록 화면에서 다시 가져올 수 있는 양식도 함께 넣습니다. 다른 자료는 원본 보관용이며 한 번에 자동 복원되지 않습니다.</p>';
+ const fileInfo=()=>'<p class="hint">백업은 엑셀 파일(.xlsx)로 저장됩니다. 수입·지출과 고정비는 등록 화면에서 다시 가져올 수 있는 양식도 함께 넣습니다. 전체 복원은 같은 가족 백업만 지원합니다. 기존 기록은 덮어쓰지 않고, 없는 자료만 확인 후 추가합니다.</p>';
  const status=()=>accountMessage?`<div class="notice" role="status">${h(accountMessage)}</div>`:'';
  window.v143AccountDraw=()=>{
   const main=document.getElementById('main');if(!main)return;
@@ -27,7 +27,7 @@
       <input class="control full" type="file" accept=".xlsx" onchange="v143CheckBackup(this)" ${checking?'disabled':''}>
       ${restoreInfo?`<div class="notice" style="margin-top:10px">${h(restoreInfo)}</div>`:''}
       <button class="btn line" style="margin-top:12px" onclick="switchView('financeToolsV12')">수입·지출 파일 가져오기</button>
-      <p class="hint">다시 등록할 때는 반드시 중복 검사를 진행해 주세요. 자산·카드·소유자 정보는 백업에 보관되지만 이 버튼으로 자동 복원되지 않습니다.</p></div>
+      <p class="hint">다시 등록할 때는 반드시 중복 검사를 진행해 주세요. 아래에서 전체 백업을 안전하게 비교·복원할 수 있습니다. 다른 가족의 파일은 사용할 수 없습니다.</p></div>
       ${status()}`;
  };
  function xlsx(){if(window.XLSX)return Promise.resolve(window.XLSX);return new Promise((yes,no)=>{const s=document.createElement('script');s.src='https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';s.onload=()=>window.XLSX?yes(window.XLSX):no(Error('엑셀 기능을 열지 못했습니다.'));s.onerror=()=>no(Error('엑셀 기능을 내려받지 못했습니다. 인터넷 연결을 확인해 주세요.'));document.head.appendChild(s);});}
@@ -53,7 +53,7 @@
    for(const [table,label] of sheets){const rows=data[table],keys=[...new Set(rows.flatMap(r=>Object.keys(r)))];const all=[keys,...rows.map(r=>keys.map(k=>r[k]===null?'':typeof r[k]==='object'?JSON.stringify(r[k]):r[k]))];
     XLSX.utils.book_append_sheet(wb,aoaSheet(XLSX,all.length&&all[0].length?all:[['기록 없음']]),label);
    }
-   XLSX.utils.book_append_sheet(wb,aoaSheet(XLSX,[['구분','내용'],['버전','1.4.3'],['생성일',new Date().toISOString()],['가족 ID',household],['안내','통합 수입지출: 수입지출 등록에서 중복 검토 후 가져오기'],['안내','고정비 복원용: 고정비 관리에서 다시 가져오기 가능'],['주의','나머지 원본 시트는 보관용이며 자동 복원 기능은 아직 없습니다.'],['주의','이미 서버에 존재하는 거래는 다시 저장하지 마세요.']]),'백업 설명');
+   XLSX.utils.book_append_sheet(wb,aoaSheet(XLSX,[['구분','내용'],['버전','1.4.3'],['생성일',new Date().toISOString()],['가족 ID',household],['안내','통합 수입지출: 수입지출 등록에서 중복 검토 후 가져오기'],['안내','고정비 복원용: 고정비 관리에서 다시 가져오기 가능'],['주의','원본 시트는 v1.5.1에서 같은 가족 자료의 없는 기록만 복원할 수 있습니다.'],['주의','이미 서버에 존재하는 거래는 다시 저장하지 마세요.']]),'백업 설명');
    XLSX.writeFile(wb,`우리집_가계부_전체백업_${dateNow()}.xlsx`);
    accountMessage=`엑셀 백업을 저장했습니다. 수입·지출 ${ledger.length}건, 고정비 ${data.family_fixed_items.length}건 등 전체 자료를 포함합니다.`;
   }catch(e){accountMessage='백업을 완료하지 못했습니다: '+e.message;}
